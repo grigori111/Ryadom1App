@@ -1,0 +1,24 @@
+{
+  "name": "Рядом — доска объявлений",
+  "short_name": "Рядом",
+  "description": "Доска объявлений с удобным поиском по городам России",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f4fb",
+  "theme_color": "#7c3aed",
+  "lang": "ru",
+  "dir": "ltr",
+  "categories": ["shopping", "business", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Подать объявление", "short_name": "Подать", "description": "Быстро добавить объявление", "url": "./index.html?action=post", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Админка", "short_name": "Админ", "description": "Панель управления", "url": "./admin.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

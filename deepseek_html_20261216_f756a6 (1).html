@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Рядом — Панель управления</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; }
+    body { background: #f6f4fb; color: #1a1a1a; line-height: 1.4; }
+    :root { --purple: #7c3aed; --purple-dark: #5b21b6; --purple-light: #ede9fe; --yellow: #facc15; --yellow-dark: #eab308; --red: #ef4444; --green: #22c55e; --gray: #6b7280; --orange: #f97316; }
+    .admin-layout { display: flex; min-height: 100vh; }
+    .sidebar { width: 260px; background: #1e1b2e; color: #fff; padding: 24px 0; flex-shrink: 0; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+    .sidebar-logo { font-size: 22px; font-weight: 700; color: var(--yellow); padding: 0 24px 24px; border-bottom: 1px solid rgba(255,255,255,.1); margin-bottom: 16px; }
+    .sidebar-logo span { color: #fff; }
+    .sidebar-nav { flex: 1; overflow-y: auto; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 24px; color: rgba(255,255,255,.75); font-size: 14px; font-weight: 500; cursor: pointer; transition: all .15s; border-left: 3px solid transparent; }
+    .nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
+    .nav-item.active { background: rgba(124,58,237,.25); color: #fff; border-left-color: var(--yellow); }
+    .nav-item .icon { font-size: 18px; width: 22px; text-align: center; }
+    .sidebar-footer { padding: 16px 24px; border-top: 1px solid rgba(255,255,255,.1); font-size: 12px; color: rgba(255,255,255,.4); }
+    .sidebar-footer a { display: block; color: var(--yellow); text-decoration: none; margin-bottom: 6px; font-size: 13px; font-weight: 500; }
+    .main { flex: 1; padding: 28px 32px; overflow-x: auto; min-width: 0; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+    .page-header h1 { font-size: 26px; color: var(--purple-dark); }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px; }
+    .stat-card { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 2px 8px rgba(124,58,237,.06); border: 1px solid #efeaf9; }
+    .stat-card .label { font-size: 13px; color: var(--gray); margin-bottom: 8px; }
+    .stat-card .value { font-size: 30px; font-weight: 700; color: var(--purple-dark); }
+    .stat-card .sub { font-size: 12px; color: var(--green); margin-top: 4px; }
+    .admin-toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+    .admin-toolbar input, .admin-toolbar select { padding: 10px 14px; border: 1px solid #e0d9f7; border-radius: 10px; font-size: 14px; outline: none; background: #fff; }
+    .admin-toolbar input:focus, .admin-toolbar select:focus { border-color: var(--purple); }
+    .admin-toolbar input[type="text"] { flex: 1; min-width: 200px; }
+    .btn { background: var(--purple); color: #fff; border: none; padding: 10px 20px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .2s; white-space: nowrap; }
+    .btn:hover { background: var(--purple-dark); }
+    .btn-yellow { background: var(--yellow); color: #1a1a1a; }
+    .btn-yellow:hover { background: var(--yellow-dark); }
+    .btn-ghost { background: #fff; color: var(--purple-dark); border: 1px solid #e0d9f7; }
+    .btn-ghost:hover { background: var(--purple-light); }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-green:hover { background: #16a34a; }
+    .btn-sm { padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+    .table-wrap { background: #fff; border-radius: 14px; box-shadow: 0 2px 8px rgba(124,58,237,.06); border: 1px solid #efeaf9; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead { background: #f8f5ff; }
+    th { text-align: left; padding: 14px 16px; font-size: 12px; font-weight: 700; color: var(--purple-dark); text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; }
+    td { padding: 12px 16px; border-top: 1px solid #f0ecfa; vertical-align: middle; }
+    tr:hover td { background: #faf8ff; }
+    .td-title { font-weight: 500; max-width: 260px; }
+    .td-title .icon { font-size: 18px; margin-right: 6px; }
+    .td-price { font-weight: 700; color: var(--purple-dark); white-space: nowrap; }
+    .td-actions { display: flex; gap: 6px; white-space: nowrap; flex-wrap: wrap; }
+    .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 20px; text-transform: uppercase; }
+    .tag-purple { background: var(--purple-light); color: var(--purple-dark); }
+    .tag-yellow { background: #fef9c3; color: #854d0e; }
+    .tag-green { background: #dcfce7; color: #166534; }
+    .tag-gray { background: #f3f4f6; color: #4b5563; }
+    .tag-red { background: #fee2e2; color: #991b1b; }
+    .tag-orange { background: #ffedd5; color: #9a3412; }
+    .empty-row { text-align: center; padding: 40px 16px; color: var(--gray); font-size: 15px; }
+    .pagination { display: flex; justify-content: center; gap: 6px; margin-top: 20px; }
+    .pagination button { background: #fff; border: 1px solid #e0d9f7; padding: 8px 14px; border-radius: 8px; font-size: 14px; cursor: pointer; color: var(--purple-dark); font-weight: 500; }
+    .pagination button.active { background: var(--purple); color: #fff; border-color: var(--purple); }
+    .pagination button:disabled { opacity: .4; cursor: not-allowed; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(30,10,60,.55); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: #fff; border-radius: 16px; padding: 28px; width: 100%; max-width: 500px; position: relative; animation: modalIn .2s ease; max-height: 90vh; overflow-y: auto; }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .modal-close { position: absolute; top: 16px; right: 20px; background: none; border: none; font-size: 26px; color: #9aa3af; cursor: pointer; line-height: 1; }
+    .modal-close:hover { color: #1a1a1a; }
+    .modal h2 { font-size: 22px; margin-bottom: 20px; color: var(--purple-dark); }
+    .modal label { display: block; font-size: 13px; font-weight: 500; color: #4b5563; margin: 14px 0 6px; }
+    .modal input, .modal select, .modal textarea { width: 100%; padding: 11px 14px; border: 1px solid #e0d9f7; border-radius: 10px; font-size: 15px; outline: none; transition: border-color .15s; background: #fff; font-family: inherit; }
+    .modal input:focus, .modal select:focus, .modal textarea:focus { border-color: var(--purple); }
+    .modal textarea { resize: vertical; min-height: 70px; }
+    .btn-submit { width: 100%; margin-top: 22px; background: var(--purple); color: #fff; border: none; padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; transition: background .2s; }
+    .btn-submit:hover { background: var(--purple-dark); }
+    .toast { position: fixed; bottom: 24px; right: 24px; background: #1e1b2e; color: #fff; padding: 14px 22px; border-radius: 12px; font-size: 14px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,.2); z-index: 2000; opacity: 0; transform: translateY(20px); transition: all .3s; pointer-events: none; max-width: 400px; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.error { background: var(--red); }
+    .toast.success { background: var(--green); }
+    .section { display: none; }
+    .section.active { display: block; }
+    .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .plan-card { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 2px 8px rgba(124,58,237,.06); border: 1px solid #efeaf9; display: flex; flex-direction: column; }
+    .plan-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+    .plan-card-name { font-size: 17px; font-weight: 700; color: var(--purple-dark); }
+    .plan-card-id { font-size: 11px; color: var(--gray); background: #f3f4f6; padding: 2px 8px; border-radius: 10px; font-family: monospace; }
+    .plan-card-price { font-size: 28px; font-weight: 700; color: var(--purple-dark); margin-bottom: 12px; }
+    .plan-card-price.free { color: var(--green); }
+    .plan-card-desc { font-size: 13px; color: var(--gray); margin-bottom: 14px; line-height: 1.5; flex: 1; }
+    .plan-card-meta { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; padding-top: 12px; border-top: 1px solid #f0ecfa; font-size: 13px; }
+    .plan-card-meta .row { display: flex; justify-content: space-between; color: var(--gray); }
+    .plan-card-meta .row b { color: #1a1a1a; font-weight: 600; }
+    .plan-card-actions { display: flex; gap: 8px; margin-top: auto; }
+    .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+    .settings-card { background: #fff; border-radius: 14px; padding: 22px; box-shadow: 0 2px 8px rgba(124,58,237,.06); border: 1px solid #efeaf9; }
+    .settings-card h3 { font-size: 16px; margin-bottom: 16px; color: var(--purple-dark); padding-bottom: 10px; border-bottom: 1px solid #f0ecfa; }
+    .settings-card label { display: block; font-size: 13px; font-weight: 500; color: #4b5563; margin: 12px 0 6px; }
+    .settings-card input, .settings-card select, .settings-card textarea { width: 100%; padding: 10px 14px; border: 1px solid #e0d9f7; border-radius: 10px; font-size: 14px; outline: none; background: #fff; font-family: inherit; }
+    .settings-card input:focus, .settings-card select:focus, .settings-card textarea:focus { border-color: var(--purple); }
+    .settings-card textarea { resize: vertical; min-height: 70px; }
+    .settings-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f0ecfa; }
+    .toggle-row:last-child { border-bottom: none; }
+    .toggle-row span { font-size: 14px; }
+    .toggle { position: relative; width: 44px; height: 24px; background: #d1d5db; border-radius: 12px; cursor: pointer; transition: background .2s; flex-shrink: 0; user-select: none; }
+    .toggle.on { background: var(--purple); }
+    .toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; background: #fff; border-radius: 50%; transition: transform .2s; }
+    .toggle.on::after { transform: translateX(20px); }
+    .bulk-panel { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 2px 8px rgba(124,58,237,.06); border: 1px solid #efeaf9; margin-bottom: 20px; }
+    .bulk-panel h3 { font-size: 16px; margin-bottom: 14px; color: var(--purple-dark); }
+    .bulk-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 12px; }
+    .bulk-field { display: flex; flex-direction: column; gap: 4px; }
+    .bulk-field label { font-size: 12px; color: var(--gray); font-weight: 500; }
+    .bulk-field input, .bulk-field select { padding: 9px 12px; border: 1px solid #e0d9f7; border-radius: 8px; font-size: 14px; outline: none; background: #fff; }
+    .bulk-field input:focus, .bulk-field select:focus { border-color: var(--purple); }
+    .bulk-field input[type="number"] { width: 110px; }
+    .bulk-hint { font-size: 12px; color: var(--gray); margin-top: 8px; padding: 10px 14px; background: #f8f5ff; border-radius: 8px; }
+    .bulk-hint b { color: var(--purple-dark); }
+    .price-inline { display: flex; align-items: center; gap: 6px; }
+    .price-input { width: 100px; padding: 6px 10px; border: 1px solid #e0d9f7; border-radius: 8px; font-size: 14px; font-weight: 700; color: var(--purple-dark); outline: none; background: #fff; }
+    .price-input:focus { border-color: var(--purple); box-shadow: 0 0 0 3px rgba(124,58,237,.15); }
+    .price-input.saved { border-color: var(--green); background: #f0fdf4; }
+    .check-col { width: 32px; text-align: center; }
+    .check-col input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--purple); cursor: pointer; }
+    .selected-count { font-size: 13px; color: var(--purple-dark); font-weight: 600; padding: 0 8px; }
+    .banners-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .banner-card { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 2px 8px rgba(124,58,237,.06); border: 1px solid #efeaf9; display: flex; flex-direction: column; }
+    .banner-card.disabled { opacity: 0.6; }
+    .banner-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .banner-card-title { font-size: 15px; font-weight: 700; color: var(--purple-dark); }
+    .banner-card-actions { display: flex; gap: 6px; }
+    .banner-preview-mini { border-radius: 12px; padding: 16px 20px; color: #fff; margin-bottom: 14px; position: relative; overflow: hidden; min-height: 90px; display: flex; flex-direction: column; justify-content: center; }
+    .banner-preview-mini .tag { display: inline-block; background: rgba(255,255,255,.25); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; margin-bottom: 6px; width: fit-content; }
+    .banner-preview-mini .title { font-size: 15px; font-weight: 700; line-height: 1.2; margin-bottom: 4px; }
+    .banner-preview-mini .text { font-size: 11px; opacity: 0.9; }
+    .banner-card-meta { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--gray); padding-top: 12px; border-top: 1px solid #f0ecfa; }
+    .banner-card-meta .row { display: flex; justify-content: space-between; }
+    .banner-card-meta .row b { color: #1a1a1a; font-weight: 600; }
+    .banner-preview-big { border-radius: 16px; padding: 24px 40px; color: #fff; position: relative; overflow: hidden; min-height: 120px; display: flex; align-items: center; justify-content: space-between; gap: 24px; box-shadow: 0 6px 20px rgba(124,58,237,.15); }
+    .banner-preview-big::before { content: ''; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; background: rgba(255,255,255,.12); border-radius: 50%; }
+    .banner-preview-big::after { content: ''; position: absolute; right: 80px; bottom: -80px; width: 180px; height: 180px; background: rgba(255,255,255,.08); border-radius: 50%; }
+    .banner-preview-big .content { position: relative; z-index: 1; flex: 1; }
+    .banner-preview-big .tag { display: inline-block; background: rgba(255,255,255,.25); color: #fff; font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 20px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .5px; }
+    .banner-preview-big .title { font-size: 22px; font-weight: 700; line-height: 1.2; margin-bottom: 4px; }
+    .banner-preview-big .text { font-size: 13px; opacity: 0.9; max-width: 520px; }
+    .banner-preview-big .btn-preview { position: relative; z-index: 1; background: #fff; color: #5b21b6; border: none; padding: 12px 24px; border-radius: 10px; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: default; }
+    .banner-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .banner-color-row { display: flex; gap: 12px; align-items: center; }
+    .banner-color-row input[type="color"] { width: 50px; height: 40px; padding: 2px; border: 1px solid #e0d9f7; border-radius: 8px; cursor: pointer; }
+    .banner-preview-mini.image-mode, .banner-preview-big.image-mode { background-size: cover; background-position: center; background-repeat: no-repeat; }
+    .banner-preview-mini.image-mode::after, .banner-preview-big.image-mode::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,0.4); z-index: 0; }
+    .banner-preview-mini.image-mode .tag, .banner-preview-mini.image-mode .title, .banner-preview-mini.image-mode .text, .banner-preview-big.image-mode .tag, .banner-preview-big.image-mode .title, .banner-preview-big.image-mode .text { position: relative; z-index: 1; }
+    @media (max-width: 900px) {
+      .admin-layout { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: relative; padding: 16px 0; }
+      .sidebar-logo { padding: 0 16px 12px; }
+      .sidebar-nav { display: flex; overflow-x: auto; }
+      .nav-item { padding: 10px 16px; border-left: none; border-bottom: 3px solid transparent; white-space: nowrap; }
+      .nav-item.active { border-left: none; border-bottom-color: var(--yellow); }
+      .sidebar-footer { display: none; }
+      .main { padding: 16px; }
+      .page-header h1 { font-size: 22px; }
+      .table-wrap { overflow-x: auto; }
+      table { min-width: 800px; }
+    }
+    @media (max-width: 600px) {
+      .banner-form-row { grid-template-columns: 1fr; }
+      .banners-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">Ряд<span>ом</span> · Админ</div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" data-section="dashboard"><span class="icon">📊</span> Дашборд</div>
+      <div class="nav-item" data-section="listings"><span class="icon">📋</span> Объявления</div>
+      <div class="nav-item" data-section="moderation"><span class="icon">🛡️</span> Модерация <span class="badge-count" id="moderationCount" style="display:none;">0</span></div>
+      <div class="nav-item" data-section="pricing"><span class="icon">💰</span> Цены объявлений</div>
+      <div class="nav-item" data-section="plans"><span class="icon">💎</span> Тарифы</div>
+      <div class="nav-item" data-section="users"><span class="icon">👤</span> Пользователи</div>
+      <div class="nav-item" data-section="settings"><span class="icon">⚙️</span> Настройки сайта</div>
+      <div class="nav-item" data-section="banners"><span class="icon">📣</span> Баннеры</div>
+    </nav>
+    <div class="sidebar-footer">
+      <a href="index.html" target="_blank">↗ Открыть сайт</a>
+      <div>© 2025 Рядом</div>
+    </div>
+  </aside>
+  <main class="main">
+    <!-- ... остальные секции ... -->
+    <section class="section active" id="section-dashboard">
+      <div class="page-header"><h1>Дашборд</h1></div>
+      <div class="stats">
+        <div class="stat-card"><div class="label">Всего объявлений</div><div class="value" id="statTotal">0</div><div class="sub" id="statBase">0 базовых + 0 пользовательских</div></div>
+        <div class="stat-card"><div class="label">На модерации</div><div class="value" id="statPending">0</div><div class="sub" style="color: var(--orange);">ожидают проверки</div></div>
+        <div class="stat-card"><div class="label">Платных объявлений</div><div class="value" id="statPaid">0</div><div class="sub">Стандарт + Премиум</div></div>
+        <div class="stat-card"><div class="label">Сумма всех цен</div><div class="value" id="statRevenue">0 ₽</div><div class="sub">по текущим ценам</div></div>
+      </div>
+      <div class="table-wrap"><div style="padding: 20px;"><h3 style="font-size: 16px; margin-bottom: 14px; color: var(--purple-dark);">Последние добавленные</h3><div id="recentListings"></div></div></div>
+    </section>
+    <section class="section" id="section-listings">
+      <div class="page-header"><h1>Объявления</h1><button class="btn btn-yellow" id="addListingBtn">+ Добавить объявление</button></div>
+      <div class="admin-toolbar">
+        <input type="text" id="searchAdmin" placeholder="Поиск по названию, городу...">
+        <select id="filterCategory"><option value="Все категории">Все категории</option></select>
+        <select id="filterCity"><option value="Все города">Все города</option></select>
+        <select id="filterType"><option value="all">Все объявления</option><option value="user">Только пользовательские</option><option value="base">Только базовые</option></select>
+        <select id="filterPlan"><option value="all">Все тарифы</option><option value="free">Бесплатные</option><option value="standard">Стандарт</option><option value="premium">Премиум</option></select>
+        <select id="filterStatus"><option value="all">Все статусы</option><option value="approved">Одобрено</option><option value="pending">На проверке</option><option value="rejected">Отклонено</option></select>
+        <button class="btn btn-ghost" id="resetFilters">Сбросить</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>ID</th><th>Название</th><th>Цена</th><th>Категория</th><th>Город</th><th>Тариф</th><th>Статус</th><th>Тип</th><th>Действия</th></tr></thead><tbody id="listingsTableBody"></tbody></table></div>
+      <div class="pagination" id="pagination"></div>
+    </section>
+    <section class="section" id="section-moderation">
+      <div class="page-header"><h1>Модерация объявлений</h1></div>
+      <div class="admin-toolbar"><select id="modFilterStatus"><option value="pending">На проверке</option><option value="approved">Одобренные</option><option value="rejected">Отклонённые</option><option value="all">Все</option></select><button class="btn btn-ghost" id="modReset">Сбросить</button></div>
+      <div class="table-wrap"><table><thead><tr><th>ID</th><th>Название</th><th>Цена</th><th>Город</th><th>Тариф</th><th>Статус</th><th>Действия</th></tr></thead><tbody id="moderationTableBody"></tbody></table></div>
+    </section>
+    <section class="section" id="section-pricing">
+      <div class="page-header"><h1>💰 Редактор цен</h1><button class="btn btn-ghost" id="pricingReset">↻ Обновить</button></div>
+      <div class="stats" style="margin-bottom: 20px;"><div class="stat-card"><div class="label">Средняя цена</div><div class="value" id="priceStatAvg">0 ₽</div></div><div class="stat-card"><div class="label">Минимальная</div><div class="value" id="priceStatMin">0 ₽</div></div><div class="stat-card"><div class="label">Максимальная</div><div class="value" id="priceStatMax">0 ₽</div></div><div class="stat-card"><div class="label">Сумма</div><div class="value" id="priceStatSum">0 ₽</div></div></div>
+      <div class="bulk-panel"><h3>🎯 Массовое изменение цен</h3><div class="bulk-row"><div class="bulk-field"><label>Операция</label><select id="bulkOp"><option value="percent-up">+ % к цене</option><option value="percent-down">− % от цены</option><option value="fixed-up">+ фикс.</option><option value="fixed-down">− фикс.</option><option value="set">Установить</option><option value="round">Округлить</option></select></div><div class="bulk-field"><label>Значение</label><input type="number" id="bulkValue" min="0" value="10"></div><div class="bulk-field"><label>Применить к</label><select id="bulkScope"><option value="all">Все</option><option value="filtered">Отфильтрованные</option><option value="selected">Выбранные</option><option value="user">Пользовательские</option><option value="base">Базовые</option></select></div><button class="btn btn-yellow" id="bulkApply">Применить</button><button class="btn btn-danger" id="bulkReset">↩ Отменить</button></div></div>
+      <div class="admin-toolbar"><input type="text" id="priceSearch" placeholder="Поиск..."><select id="priceFilterCategory"><option value="Все категории">Все категории</option></select><select id="priceFilterCity"><option value="Все города">Все города</option></select><select id="priceFilterType"><option value="all">Все</option><option value="user">Пользовательские</option><option value="base">Базовые</option></select><select id="priceSort"><option value="default">По умолчанию</option><option value="price-asc">Цена ↑</option><option value="price-desc">Цена ↓</option><option value="title-asc">Название А→Я</option></select><span class="selected-count" id="selectedCount"></span><button class="btn btn-ghost" id="priceResetFilters">Сбросить</button></div>
+      <div class="table-wrap"><table><thead><tr><th class="check-col"><input type="checkbox" id="selectAllPrices"></th><th>ID</th><th>Название</th><th>Цена (₽)</th><th>Категория</th><th>Город</th><th>Тип</th><th>Действия</th></tr></thead><tbody id="pricingTableBody"></tbody></table></div>
+      <div class="pagination" id="pricingPagination"></div>
+    </section>
+    <section class="section" id="section-plans">
+      <div class="page-header"><h1>Тарифы</h1><button class="btn btn-yellow" id="addPlanBtn">+ Добавить тариф</button></div>
+      <div class="plans-grid" id="plansGrid"></div>
+    </section>
+    <section class="section" id="section-users">
+      <div class="page-header"><h1>Пользователи</h1></div>
+      <div class="admin-toolbar"><input type="text" id="searchUser" placeholder="Поиск по номеру..."><button class="btn btn-ghost" id="resetUsersBtn">Сбросить</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Телефон</th><th>Дата входа</th><th>Объявлений</th><th>Статус</th><th>Действия</th></tr></thead><tbody id="usersTableBody"></tbody></table></div>
+    </section>
+    <section class="section" id="section-settings">
+      <div class="page-header"><h1>Настройки сайта</h1></div>
+      <div class="settings-grid">
+        <div class="settings-card"><h3>🏷 Общие</h3><label>Название сайта</label><input type="text" id="setSiteName"><label>Слоган</label><input type="text" id="setSlogan"><label>Описание</label><textarea id="setDescription"></textarea><label>Язык</label><select id="setLang"><option value="ru">Русский</option><option value="en">English</option></select></div>
+        <div class="settings-card"><h3>📞 Контакты</h3><label>Телефон</label><input type="text" id="setPhone"><label>Email</label><input type="email" id="setEmail"><label>Адрес</label><input type="text" id="setAddress"><label>Телефон продавца</label><input type="text" id="setSellerPhone"></div>
+        <div class="settings-card"><h3>🌐 Соцсети</h3><label>ВКонтакте</label><input type="text" id="setVk"><label>Telegram</label><input type="text" id="setTg"><label>WhatsApp</label><input type="text" id="setWa"></div>
+        <div class="settings-card"><h3>🔢 Лимиты</h3><label>Макс. объявлений</label><input type="number" id="setMaxListings" min="1"><label>Длина названия</label><input type="number" id="setMaxTitle" min="10"><label>Пагинация</label><input type="number" id="setPageSize" min="4"><label>Макс. цена</label><input type="number" id="setMaxPrice" min="0"></div>
+        <div class="settings-card"><h3>🛡️ Модерация</h3><div class="toggle-row"><span>Модерация новых</span><div class="toggle" id="setModeration" data-setting="moderation"></div></div><div class="toggle-row"><span>Гостевой просмотр</span><div class="toggle" id="setGuestView" data-setting="guestView"></div></div><div class="toggle-row"><span>Требовать авторизацию</span><div class="toggle" id="setRequireAuth" data-setting="requireAuth"></div></div><div class="toggle-row"><span>Показывать карту</span><div class="toggle" id="setShowMap" data-setting="showMap"></div></div><div class="toggle-row"><span>Показывать тарифы</span><div class="toggle" id="setShowPlans" data-setting="showPlans"></div></div></div>
+        <div class="settings-card"><h3>💳 Платёжные ссылки</h3><label>Ссылка «Стандарт»</label><input type="url" id="setPayLinkStandard"><label>Ссылка «Премиум»</label><input type="url" id="setPayLinkPremium"><label>Режим оплаты</label><select id="setPayMode"><option value="link">Переход по ссылке</option><option value="link_pending">+ статус «На проверке»</option><option value="demo">Демо-оплата</option></select></div>
+      </div>
+      <div class="settings-actions"><button class="btn btn-yellow" id="saveSettingsBtn">💾 Сохранить</button><button class="btn btn-ghost" id="reloadSettingsBtn">↻ Загрузить</button><button class="btn btn-ghost" id="debugSettingsBtn">🔍 Проверить</button><button class="btn btn-danger" id="resetSettingsBtn">🗑 Сбросить</button></div>
+      <div class="table-wrap" style="padding: 24px; margin-top: 20px;"><h3 style="font-size: 16px; margin-bottom: 14px; color: var(--purple-dark);">Управление данными</h3><div style="display: flex; gap: 12px; flex-wrap: wrap;"><button class="btn btn-ghost" id="exportBtn">📥 Экспорт</button><button class="btn btn-ghost" id="importBtn">📤 Импорт</button><button class="btn btn-danger" id="clearUserBtn">🗑 Удалить пользовательские</button><button class="btn btn-danger" id="clearAllBtn">🗑 Полный сброс</button></div><input type="file" id="importFile" accept=".json" style="display: none;"></div>
+    </section>
+    <section class="section" id="section-banners">
+      <div class="page-header"><h1>📣 Рекламные баннеры</h1><button class="btn btn-yellow" id="addBannerBtn">+ Добавить баннер</button></div>
+      <div class="bulk-panel" style="margin-bottom: 20px;"><div class="toggle-row" style="border: none; padding: 0;"><span style="font-weight: 600; font-size: 15px;">Показывать баннеры на сайте</span><div class="toggle" id="setBannersEnabled" data-setting="bannersEnabled"></div></div></div>
+      <div class="banners-grid" id="bannersGrid"></div>
+      <div class="table-wrap" style="padding: 24px; margin-top: 20px;"><h3 style="font-size: 16px; margin-bottom: 14px; color: var(--purple-dark);">👁 Предпросмотр</h3><div id="bannerPreview"></div></div>
+    </section>
+  </main>
+</div>
+<!-- Модалки -->
+<div class="modal-overlay" id="editModal"><div class="modal"><button class="modal-close" id="editCloseBtn">&times;</button><h2 id="editModalTitle">Редактировать</h2><form id="editForm"><input type="hidden" id="editId"><label>Название</label><input type="text" id="editTitle" required><label>Цена</label><input type="number" id="editPrice" required min="0"><label>Категория</label><select id="editCategory"></select><label>Город</label><select id="editCity"></select><label>Иконка</label><input type="text" id="editIcon" maxlength="4"><label>Бейдж</label><select id="editBadge"><option value="">Без бейджа</option><option value="НОВОЕ">НОВОЕ</option><option value="ТОРГ">ТОРГ</option><option value="СРОЧНО">СРОЧНО</option></select><label>Тариф</label><select id="editPlan"></select><label>Статус</label><select id="editStatus"><option value="approved">Одобрено</option><option value="pending">На проверке</option><option value="rejected">Отклонено</option></select><label id="rejectReasonLabel" style="display:none;">Причина отклонения</label><textarea id="editRejectReason" style="display:none;"></textarea><button type="submit" class="btn-submit">Сохранить</button></form></div></div>
+<div class="modal-overlay" id="planModal"><div class="modal"><button class="modal-close" id="planCloseBtn">&times;</button><h2 id="planModalTitle">Тариф</h2><form id="planForm"><input type="hidden" id="planEditId"><label>ID</label><input type="text" id="planId" required pattern="[a-z0-9_-]+"><label>Название</label><input type="text" id="planName" required><label>Цена</label><input type="number" id="planPrice" required min="0"><label>Описание</label><textarea id="planDesc" required></textarea><label>Бейдж</label><select id="planBadge"><option value="">Без бейджа</option><option value="НОВОЕ">НОВОЕ</option><option value="ТОРГ">ТОРГ</option><option value="СРОЧНО">СРОЧНО</option></select><label>Срок, дней</label><input type="number" id="planDuration" min="1"><label style="display: flex; align-items: center; gap: 8px; margin-top: 16px;"><input type="checkbox" id="planPromoted" style="width: auto;"><span>Поднимать вверх</span></label><button type="submit" class="btn-submit">Сохранить</button></form></div></div>
+<div class="modal-overlay" id="rejectModal"><div class="modal"><button class="modal-close" id="rejectCloseBtn">&times;</button><h2>Причина отклонения</h2><p id="rejectItemTitle" style="font-size: 14px; color: var(--gray); margin-bottom: 16px;"></p><label>Причина</label><textarea id="rejectReasonInput"></textarea><button class="btn btn-danger" id="rejectConfirmBtn" style="width:100%; margin-top: 16px; padding: 13px; font-size: 15px;">Отклонить</button></div></div>
+<div class="modal-overlay" id="bannerModal"><div class="modal" style="max-width: 560px;"><button class="modal-close" id="bannerCloseBtn">&times;</button><h2 id="bannerModalTitle">Баннер</h2><form id="bannerForm"><input type="hidden" id="bannerEditId"><label>Метка</label><input type="text" id="bannerTag" maxlength="30"><label>Заголовок *</label><input type="text" id="bannerTitle" required maxlength="80"><label>Текст</label><textarea id="bannerText" maxlength="200"></textarea><div class="banner-form-row"><div><label>Текст кнопки</label><input type="text" id="bannerBtnText" maxlength="30"></div><div><label>Действие кнопки</label><select id="bannerBtnAction"><option value="link">Открыть ссылку</option><option value="openPostModal">Открыть подачу</option><option value="openAuth">Открыть авторизацию</option><option value="none">Ничего</option></select></div></div><label>Ссылка</label><input type="text" id="bannerBtnLink" maxlength="200"><div class="banner-form-row"><div><label>Градиент от</label><div class="banner-color-row"><input type="color" id="bannerGradientFrom" value="#7c3aed"></div></div><div><label>Градиент середина</label><div class="banner-color-row"><input type="color" id="bannerGradientVia" value="#9d6bf0"></div></div></div><div class="banner-form-row"><div><label>Градиент до</label><div class="banner-color-row"><input type="color" id="bannerGradientTo" value="#facc15"></div></div><div><label>Цвет кнопки</label><div class="banner-color-row"><input type="color" id="bannerBtnColor" value="#ffffff"></div></div></div><label>Цвет текста кнопки</label><div class="banner-color-row"><input type="color" id="bannerBtnTextColor" value="#5b21b6"></div><label style="margin-top: 20px;">Фон баннера</label><div style="display: flex; gap: 10px; margin-bottom: 12px;"><label style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border: 2px solid #e0d9f7; border-radius: 10px; cursor: pointer; margin: 0;"><input type="radio" name="bannerBgType" value="gradient" checked style="width: auto; accent-color: #7c3aed;"><span>🎨 Градиент</span></label><label style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border: 2px solid #e0d9f7; border-radius: 10px; cursor: pointer; margin: 0;"><input type="radio" name="bannerBgType" value="image" style="width: auto; accent-color: #7c3aed;"><span>🖼 Картинка</span></label></div><div id="bannerImageBlock" style="display: none;"><label>Загрузить картинку</label><input type="file" id="bannerImageFile" accept="image/png,image/jpeg,image/webp,image/gif" style="width: 100%; padding: 10px; border: 1px dashed #e0d9f7; border-radius: 10px; font-size: 13px; cursor: pointer;"><div id="bannerImagePreviewWrap" style="display: none; margin-top: 12px; position: relative;"><img id="bannerImagePreview" style="width: 100%; max-height: 200px; object-fit: cover; border-radius: 10px; border: 1px solid #e0d9f7;"><button type="button" id="bannerImageRemove" style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.6); color: #fff; border: none; width: 30px; height: 30px; border-radius: 50%; font-size: 18px; cursor: pointer; line-height: 1;">×</button></div><label style="margin-top: 12px;">Затемнение</label><div style="display: flex; align-items: center; gap: 10px;"><input type="range" id="bannerOverlayOpacity" min="0" max="80" value="40" style="flex: 1; accent-color: #7c3aed;"><span id="bannerOverlayValue" style="font-size: 13px; color: #5b21b6; font-weight: 600; min-width: 40px;">40%</span></div><label>Цвет затемнения</label><div class="banner-color-row"><input type="color" id="bannerOverlayColor" value="#000000"></div></div><div style="margin-top: 16px;"><label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" id="bannerClosable" style="width: auto;" checked><span>Можно закрыть</span></label><label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 8px;"><input type="checkbox" id="bannerEnabled" style="width: auto;" checked><span>Баннер активен</span></label></div><button type="submit" class="btn-submit">Сохранить</button></form></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const STORAGE_KEY = 'ryadom_user_listings_v1';
+const AUTH_KEY = 'ryadom_auth_phone_v1';
+const PLANS_KEY = 'ryadom_plans_v1';
+const SETTINGS_KEY = 'ryadom_settings_v1';
+const USERS_KEY = 'ryadom_users_v1';
+const BANNERS_KEY = 'ryadom_banners_v1';
+const CATEGORIES = ['Электроника', 'Транспорт', 'Недвижимость', 'Работа', 'Услуги', 'Личные вещи', 'Дом и сад', 'Хобби'];
+const CITIES = ['Москва', 'Санкт-Петербург', 'Новосибирск', 'Екатеринбург', 'Казань', 'Нижний Новгород', 'Челябинск', 'Самара', 'Омск', 'Ростов-на-Дону', 'Уфа', 'Красноярск', 'Воронеж', 'Пермь', 'Волгоград', 'Краснодар', 'Саратов', 'Тюмень', 'Тольятти', 'Ижевск', 'Барнаул', 'Ульяновск', 'Иркутск', 'Хабаровск', 'Ярославль', 'Владивосток', 'Махачкала', 'Томск', 'Оренбург', 'Кемерово', 'Сочи', 'Тула', 'Чита', 'Саранск', 'Чебоксары', 'Калининград', 'Курск', 'Тверь', 'Магнитогорск', 'Ставрополь', 'Белгород', 'Архангельск', 'Владимир', 'Севастополь', 'Симферополь', 'Керчь', 'Евпатория', 'Ялта', 'Феодосия', 'Джанкой', 'Красноперекопск', 'Алушта', 'Бахчисарай', 'Саки', 'Армянск', 'Судак', 'Белогорск', 'Старый Крым', 'Щёлкино', 'Инкерман', 'Алупка', 'Гурзуф', 'Коктебель', 'Форос', 'Николаевка', 'Черноморское', 'Раздольное', 'Первомайское', 'Кировское', 'Советский', 'Нижнегорский', 'Ленино', 'Октябрьское', 'Почётное', 'Удалённо'];
+const DEFAULT_PLANS = [{ id: 'free', name: 'Бесплатное', price: 0, desc: 'Стандартное размещение.', badge: '', promoted: false, duration: 7 }, { id: 'standard', name: 'Стандарт', price: 199, desc: 'Бейдж «ТОРГ» и выделение.', badge: 'ТОРГ', promoted: false, duration: 14 }, { id: 'premium', name: 'Премиум', price: 499, desc: 'Поднятие вверх, жёлтая рамка и бейдж «СРОЧНО».', badge: 'СРОЧНО', promoted: true, duration: 30 }];
+const DEFAULT_SETTINGS = { siteName: 'Рядом', slogan: 'Доска объявлений', description: 'Доска объявлений', lang: 'ru', phone: '+7 (800) 000-00-00', email: 'support@ryadom.ru', address: 'Москва, ул. Примерная, 1', sellerPhone: '+7 (900) 000-00-00', vk: '', tg: '', wa: '', bannersEnabled: true, maxListings: 50, maxTitle: 100, pageSize: 8, maxPrice: 100000000, moderation: false, guestView: true, requireAuth: true, showMap: true, showPlans: true, payLinkStandard: '', payLinkPremium: '', payMode: 'link' };
+const DEFAULT_BANNERS = [{ id: 'banner-1', enabled: true, tag: 'Реклама', title: 'Продаёшь или покупаешь? Всё рядом — на «Рядом»', text: 'Разместите объявление бесплатно за 2 минуты и получите первых покупателей уже сегодня.', btnText: 'Разместить бесплатно', btnLink: '#', btnAction: 'openPostModal', gradientFrom: '#7c3aed', gradientVia: '#9d6bf0', gradientTo: '#facc15', btnColor: '#ffffff', btnTextColor: '#5b21b6', closable: true, bgType: 'gradient', image: null, overlayOpacity: 40, overlayColor: '#000000' }];
+const BASE_LISTINGS = [
+  { id: 1, title: 'iPhone 15 Pro Max 256 ГБ, как новый', price: 89000, category: 'Электроника', city: 'Москва', date: 'Сегодня', badge: 'ТОРГ', icon: '📱', plan: 'free', status: 'approved' },
+  { id: 2, title: 'MacBook Air M2 13" 2024, 8/256', price: 95000, category: 'Электроника', city: 'Санкт-Петербург', date: 'Вчера', badge: '', icon: '💻', plan: 'free', status: 'approved' },
+  { id: 3, title: 'Toyota Camry 2021, 2.5 AT, 45 000 км', price: 2450000, category: 'Транспорт', city: 'Казань', date: '2 дня назад', badge: 'СРОЧНО', icon: '🚗', plan: 'premium', status: 'approved' },
+  { id: 4, title: '2-к квартира 54 м², 7/12 этаж', price: 6800000, category: 'Недвижимость', city: 'Москва', date: 'Сегодня', badge: '', icon: '🏠', plan: 'standard', status: 'approved' },
+  { id: 5, title: 'PlayStation 5 Slim + 2 геймпада', price: 48000, category: 'Электроника', city: 'Екатеринбург', date: '3 дня назад', badge: 'ТОРГ', icon: '🎮', plan: 'standard', status: 'approved' },
+  { id: 6, title: 'Диван-кровать IKEA, б/у', price: 12000, category: 'Дом и сад', city: 'Новосибирск', date: 'Вчера', badge: '', icon: '🛋️', plan: 'free', status: 'approved' },
+  { id: 7, title: 'Велосипед горный Stels Navigator', price: 18500, category: 'Хобби', city: 'Краснодар', date: 'Сегодня', badge: '', icon: '🚲', plan: 'free', status: 'approved' },
+  { id: 8, title: 'Куртка мужская зимняя, размер 52', price: 4500, category: 'Личные вещи', city: 'Самара', date: '4 дня назад', badge: '', icon: '🧥', plan: 'free', status: 'approved' },
+  { id: 9, title: 'Ремонт квартир под ключ', price: 15000, category: 'Услуги', city: 'Москва', date: 'Сегодня', badge: '', icon: '🔧', plan: 'premium', status: 'approved' },
+  { id: 10, title: 'Вакансия: frontend-разработчик (React)', price: 180000, category: 'Работа', city: 'Удалённо', date: 'Вчера', badge: 'НОВОЕ', icon: '💼', plan: 'standard', status: 'approved' },
+  { id: 11, title: 'Samsung Galaxy S24 Ultra 512 ГБ', price: 102000, category: 'Электроника', city: 'Уфа', date: 'Сегодня', badge: '', icon: '📱', plan: 'free', status: 'approved' },
+  { id: 12, title: 'Kia Rio 2019, 1.6 AT, 68 000 км', price: 1090000, category: 'Транспорт', city: 'Воронеж', date: '3 дня назад', badge: '', icon: '🚗', plan: 'free', status: 'approved' },
+  { id: 13, title: '1-к квартира 36 м², 3/5 этаж', price: 3900000, category: 'Недвижимость', city: 'Пермь', date: 'Вчера', badge: 'ТОРГ', icon: '🏠', plan: 'standard', status: 'approved' },
+  { id: 14, title: 'Настольная лампа, регулируемая', price: 1500, category: 'Дом и сад', city: 'Тула', date: 'Сегодня', badge: '', icon: '💡', plan: 'free', status: 'approved' },
+  { id: 15, title: 'Гитара акустическая Yamaha F310', price: 11000, category: 'Хобби', city: 'Ростов-на-Дону', date: '2 дня назад', badge: '', icon: '🎸', plan: 'free', status: 'approved' },
+  { id: 16, title: 'Кресло офисное с подлокотниками', price: 3200, category: 'Дом и сад', city: 'Челябинск', date: 'Сегодня', badge: '', icon: '🪑', plan: 'free', status: 'approved' },
+  { id: 17, title: 'Вакансия: SMM-менеджер', price: 65000, category: 'Работа', city: 'Санкт-Петербург', date: 'Вчера', badge: '', icon: '📈', plan: 'free', status: 'approved' },
+  { id: 18, title: 'Кроссовки Nike Air Max, 43 размер', price: 6500, category: 'Личные вещи', city: 'Москва', date: '4 дня назад', badge: '', icon: '👟', plan: 'free', status: 'approved' },
+  { id: 19, title: 'Робот-пылесос Xiaomi S20+', price: 21000, category: 'Электроника', city: 'Иркутск', date: 'Сегодня', badge: 'ТОРГ', icon: '🤖', plan: 'standard', status: 'approved' },
+  { id: 20, title: 'Услуги репетитора по математике', price: 1200, category: 'Услуги', city: 'Москва', date: 'Вчера', badge: '', icon: '📚', plan: 'free', status: 'approved' },
+  { id: 21, title: 'Мотоцикл Honda CB500F 2020', price: 420000, category: 'Транспорт', city: 'Сочи', date: '2 дня назад', badge: '', icon: '🏍️', plan: 'premium', status: 'approved' },
+  { id: 22, title: 'Ноутбук ASUS TUF Gaming F15', price: 72000, category: 'Электроника', city: 'Омск', date: 'Сегодня', badge: '', icon: '💻', plan: 'free', status: 'approved' },
+  { id: 23, title: 'Стол письменный дубовый, 140×70', price: 8500, category: 'Дом и сад', city: 'Новосибирск', date: 'Вчера', badge: '', icon: '🪵', plan: 'free', status: 'approved' },
+  { id: 24, title: 'Курсы по Python с нуля', price: 4500, category: 'Услуги', city: 'Удалённо', date: 'Сегодня', badge: 'НОВОЕ', icon: '🐍', plan: 'standard', status: 'approved' },
+  { id: 25, title: '2-к квартира у моря, Ялта', price: 8500000, category: 'Недвижимость', city: 'Ялта', date: 'Сегодня', badge: 'НОВОЕ', icon: '🏠', plan: 'premium', status: 'approved' },
+  { id: 26, title: 'Апартаменты с видом на море, Алушта', price: 6200000, category: 'Недвижимость', city: 'Алушта', date: 'Вчера', badge: 'ТОРГ', icon: '🏖️', plan: 'standard', status: 'approved' },
+  { id: 27, title: 'Скутер Honda PCX 2022, Симферополь', price: 185000, category: 'Транспорт', city: 'Симферополь', date: '2 дня назад', badge: '', icon: '🛵', plan: 'free', status: 'approved' },
+  { id: 28, title: 'Экскурсии по Крыму на автомобиле', price: 5000, category: 'Услуги', city: 'Севастополь', date: 'Сегодня', badge: '', icon: '🚙', plan: 'free', status: 'approved' },
+  { id: 29, title: 'Дом у моря, Коктебель', price: 12000000, category: 'Недвижимость', city: 'Коктебель', date: 'Вчера', badge: '', icon: '🏡', plan: 'premium', status: 'approved' },
+  { id: 30, title: 'Вакансия: администратор отеля, Ялта', price: 55000, category: 'Работа', city: 'Ялта', date: 'Сегодня', badge: '', icon: '💼', plan: 'free', status: 'approved' },
+  { id: 31, title: 'Велосипед горный, Евпатория', price: 14000, category: 'Хобби', city: 'Евпатория', date: 'Вчера', badge: '', icon: '🚲', plan: 'free', status: 'approved' },
+  { id: 32, title: 'Смартфон Samsung, Феодосия', price: 25000, category: 'Электроника', city: 'Феодосия', date: 'Сегодня', badge: '', icon: '📱', plan: 'free', status: 'approved' },
+  { id: 33, title: 'Куртка демисезонная, Керчь', price: 3500, category: 'Личные вещи', city: 'Керчь', date: '3 дня назад', badge: '', icon: '🧥', plan: 'free', status: 'approved' }
+];
+function loadUserListings() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; } }
+function saveUserListings(list) { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
+function loadPlans() { try { const s = JSON.parse(localStorage.getItem(PLANS_KEY)); if (Array.isArray(s) && s.length > 0) return s; } catch {} return JSON.parse(JSON.stringify(DEFAULT_PLANS)); }
+function savePlans(list) { localStorage.setItem(PLANS_KEY, JSON.stringify(list)); }
+function loadSettings() { try { const s = JSON.parse(localStorage.getItem(SETTINGS_KEY)); if (s && typeof s === 'object') return { ...DEFAULT_SETTINGS, ...s }; } catch {} return { ...DEFAULT_SETTINGS }; }
+function saveSettings(d) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(d)); return true; } catch (e) { showToast('Ошибка: ' + e.message, 'error'); return false; } }
+function loadUsers() { try { return JSON.parse(localStorage.getItem(USERS_KEY)) || []; } catch { return []; } }
+function saveUsers(list) { localStorage.setItem(USERS_KEY, JSON.stringify(list)); }
+function loadBanners() { try { const s = JSON.parse(localStorage.getItem(BANNERS_KEY)); if (Array.isArray(s)) return s; } catch {} return JSON.parse(JSON.stringify(DEFAULT_BANNERS)); }
+function saveBanners(list) { try { localStorage.setItem(BANNERS_KEY, JSON.stringify(list)); return true; } catch (e) { showToast('Ошибка: ' + e.message, 'error'); return false; } }
+function getAllListings() { return [...loadUserListings().map(i => ({ status: 'approved', ...i, _type: 'user' })), ...BASE_LISTINGS.map(i => ({ status: 'approved', ...i, _type: 'base' }))]; }
+function formatPrice(n) { return Number(n).toLocaleString('ru-RU') + ' ₽'; }
+const $ = id => document.getElementById(id);
+let currentSection = 'dashboard', currentPage = 1, PAGE_SIZE = 10;
+let filters = { search: '', category: 'Все категории', city: 'Все города', type: 'all', plan: 'all', status: 'all' };
+let modFilterStatus = 'pending', usersSearch = '', rejectTarget = null;
+let pricingFilters = { search: '', category: 'Все категории', city: 'Все города', type: 'all', sort: 'default' };
+let pricingPage = 1, selectedPrices = new Set(), lastBulkBackup = null;
+document.querySelectorAll('.nav-item').forEach(item => item.addEventListener('click', () => {
+  const section = item.dataset.section; currentSection = section;
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active')); item.classList.add('active');
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active')); $('section-' + section).classList.add('active');
+  if (section === 'dashboard') renderDashboard();
+  if (section === 'listings') renderListingsTable();
+  if (section === 'moderation') renderModerationTable();
+  if (section === 'pricing') renderPricing();
+  if (section === 'plans') renderPlansGrid();
+  if (section === 'users') renderUsersTable();
+  if (section === 'settings') loadSettingsUI();
+  if (section === 'banners') renderBannersGrid();
+  updateModerationBadge();
+}));
+function renderDashboard() {
+  const user = loadUserListings(), all = getAllListings(), plans = loadPlans();
+  $('statTotal').textContent = all.length;
+  $('statBase').textContent = `${BASE_LISTINGS.length} базовых + ${user.length} пользовательских`;
+  $('statPending').textContent = all.filter(i => i.status === 'pending').length;
+  $('statPaid').textContent = all.filter(i => (i.plan || 'free') !== 'free').length;
+  $('statRevenue').textContent = formatPrice(all.reduce((s, i) => s + (Number(i.price) || 0), 0));
+  const recent = user.slice(0, 5), recentEl = $('recentListings');
+  if (recent.length === 0) recentEl.innerHTML = `<p style="color: var(--gray); font-size: 14px; padding: 12px 0;">Пользовательских объявлений пока нет.</p>`;
+  else recentEl.innerHTML = recent.map(item => {
+    const plan = plans.find(p => p.id === (item.plan || 'free')) || { name: 'Бесплатное' };
+    const status = item.status || 'approved';
+    const statusTag = status === 'pending' ? '<span class="tag tag-orange">На проверке</span>' : (status === 'rejected' ? '<span class="tag tag-red">Отклонено</span>' : '<span class="tag tag-green">Одобрено</span>');
+    return `<div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0ecfa;"><div><span style="font-size: 18px; margin-right: 8px;">${item.icon || '📦'}</span><span style="font-weight: 500;">${item.title}</span><span style="color: var(--gray); font-size: 13px; margin-left: 8px;">· ${item.city} · ${plan.name}</span>${statusTag}</div><div style="font-weight: 700; color: var(--purple-dark);">${formatPrice(item.price)}</div></div>`;
+  }).join('');
+  updateModerationBadge();
+}
+function updateModerationBadge() { const p = getAllListings().filter(i => i.status === 'pending').length; const b = $('moderationCount'); if (p > 0) { b.style.display = 'inline-block'; b.textContent = p; } else b.style.display = 'none'; }
+function getFilteredAdmin() {
+  let items = getAllListings();
+  if (filters.type === 'user') items = items.filter(i => i._type === 'user');
+  if (filters.type === 'base') items = items.filter(i => i._type === 'base');
+  if (filters.category !== 'Все категории') items = items.filter(i => i.category === filters.category);
+  if (filters.city !== 'Все города') items = items.filter(i => i.city === filters.city);
+  if (filters.plan !== 'all') items = items.filter(i => (i.plan || 'free') === filters.plan);
+  if (filters.status !== 'all') items = items.filter(i => (i.status || 'approved') === filters.status);
+  if (filters.search.trim()) { const q = filters.search.trim().toLowerCase(); items = items.filter(i => i.title.toLowerCase().includes(q) || i.city.toLowerCase().includes(q) || String(i.id).includes(q)); }
+  return items;
+}
+function renderListingsTable() {
+  const filtered = getFilteredAdmin(), totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  if (currentPage > totalPages) currentPage = totalPages;
+  const start = (currentPage - 1) * PAGE_SIZE, pageItems = filtered.slice(start, start + PAGE_SIZE);
+  const tbody = $('listingsTableBody'), plans = loadPlans();
+  if (pageItems.length === 0) tbody.innerHTML = `<tr><td colspan="9" class="empty-row">Объявлений не найдено</td></tr>`;
+  else tbody.innerHTML = pageItems.map(item => {
+    const planId = item.plan || 'free', plan = plans.find(p => p.id === planId) || { name: 'Бесплатное' };
+    const planTag = planId === 'free' ? `<span class="tag tag-gray">${plan.name}</span>` : (planId === 'premium' ? `<span class="tag tag-yellow">${plan.name}</span>` : `<span class="tag tag-purple">${plan.name}</span>`);
+    const status = item.status || 'approved';
+    const statusTag = status === 'pending' ? '<span class="tag tag-orange">На проверке</span>' : (status === 'rejected' ? '<span class="tag tag-red">Отклонено</span>' : '<span class="tag tag-green">Одобрено</span>');
+    return `<tr><td style="color: var(--gray); font-size: 12px;">${item.id}</td><td class="td-title"><span class="icon">${item.icon || '📦'}</span>${item.title}</td><td class="td-price">${formatPrice(item.price)}</td><td><span class="tag tag-purple">${item.category}</span></td><td>${item.city}</td><td>${planTag}</td><td>${statusTag}</td><td>${item._type === 'user' ? '<span class="tag tag-green">Польз.</span>' : '<span class="tag tag-gray">Базовое</span>'}</td><td><div class="td-actions"><button class="btn btn-sm btn-ghost" onclick="editListing(${item.id}, '${item._type}')">✏️</button><button class="btn btn-sm btn-danger" onclick="deleteListing(${item.id}, '${item._type}')">🗑</button></div></td></tr>`;
+  }).join('');
+  renderPagination(totalPages);
+}
+function renderPagination(t) {
+  const p = $('pagination'); if (t <= 1) { p.innerHTML = ''; return; }
+  let html = `<button ${currentPage === 1 ? 'disabled' : ''} onclick="goToPage(${currentPage - 1})">←</button>`;
+  for (let i = 1; i <= t; i++) html += `<button class="${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+  html += `<button ${currentPage === t ? 'disabled' : ''} onclick="goToPage(${currentPage + 1})">→</button>`;
+  p.innerHTML = html;
+}
+function goToPage(p) { currentPage = p; renderListingsTable(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function editListing(id, type) {
+  const item = getAllListings().find(i => i.id === id && i._type === type); if (!item) { showToast('Не найдено', 'error'); return; }
+  $('editId').value = item.id; $('editModalTitle').textContent = type === 'user' ? 'Редактировать пользовательское' : 'Редактировать базовое';
+  $('editTitle').value = item.title; $('editPrice').value = item.price; $('editCategory').value = item.category; $('editCity').value = item.city; $('editIcon').value = item.icon || '📦'; $('editBadge').value = item.badge || ''; $('editPlan').value = item.plan || 'free'; $('editStatus').value = item.status || 'approved'; $('editRejectReason').value = item.rejectReason || '';
+  toggleRejectReason(); $('editForm').dataset.type = type; $('editForm').dataset.originalId = item.id; $('editModal').classList.add('open');
+}
+$('editStatus').addEventListener('change', toggleRejectReason);
+function toggleRejectReason() { const r = $('editStatus').value === 'rejected'; $('rejectReasonLabel').style.display = r ? 'block' : 'none'; $('editRejectReason').style.display = r ? 'block' : 'none'; }
+$('editCloseBtn').addEventListener('click', () => $('editModal').classList.remove('open'));
+$('editModal').addEventListener('click', e => { if (e.target === $('editModal')) $('editModal').classList.remove('open'); });
+$('editForm').addEventListener('submit', e => {
+  e.preventDefault(); const type = e.target.dataset.type, originalId = Number(e.target.dataset.originalId);
+  const data = { title: $('editTitle').value.trim(), price: Number($('editPrice').value), category: $('editCategory').value, city: $('editCity').value, icon: $('editIcon').value.trim() || '📦', badge: $('editBadge').value, plan: $('editPlan').value, status: $('editStatus').value, rejectReason: $('editStatus').value === 'rejected' ? $('editRejectReason').value.trim() : '', date: 'Сегодня' };
+  const settings = loadSettings();
+  if (data.title.length > settings.maxTitle) { showToast(`Название длиннее ${settings.maxTitle}`, 'error'); return; }
+  if (data.price > settings.maxPrice) { showToast(`Цена больше ${formatPrice(settings.maxPrice)}`, 'error'); return; }
+  if (type === 'new') { const list = loadUserListings(); list.unshift({ ...data, id: Date.now() }); saveUserListings(list); showToast('Добавлено', 'success'); closeAndRefresh(); return; }
+  if (type === 'user') { const list = loadUserListings(); const idx = list.findIndex(i => i.id === originalId); if (idx !== -1) { list[idx] = { ...list[idx], ...data }; saveUserListings(list); showToast('Обновлено', 'success'); } }
+  else { const idx = BASE_LISTINGS.findIndex(i => i.id === originalId); if (idx !== -1) { const updated = { ...BASE_LISTINGS[idx], ...data }; BASE_LISTINGS.splice(idx, 1); const list = loadUserListings(); list.unshift(updated); saveUserListings(list); showToast('Базовое мигрировано', 'success'); } }
+  closeAndRefresh();
+});
+function closeAndRefresh() { $('editModal').classList.remove('open'); if (currentSection === 'listings') renderListingsTable(); if (currentSection === 'moderation') renderModerationTable(); if (currentSection === 'pricing') renderPricing(); if (currentSection === 'dashboard') renderDashboard(); updateModerationBadge(); }
+function deleteListing(id, type) {
+  if (!confirm('Удалить объявление?')) return;
+  if (type === 'user') { saveUserListings(loadUserListings().filter(i => i.id !== id)); showToast('Удалено', 'success'); }
+  else { const idx = BASE_LISTINGS.findIndex(i => i.id === id); if (idx !== -1) { BASE_LISTINGS.splice(idx, 1); showToast('Базовое удалено', 'success'); } }
+  if (currentSection === 'listings') renderListingsTable(); if (currentSection === 'moderation') renderModerationTable(); if (currentSection === 'pricing') renderPricing(); if (currentSection === 'dashboard') renderDashboard(); updateModerationBadge();
+}
+$('addListingBtn').addEventListener('click', () => { $('editId').value = ''; $('editModalTitle').textContent = 'Добавить объявление'; $('editTitle').value = ''; $('editPrice').value = ''; $('editCategory').value = 'Электроника'; $('editCity').value = 'Москва'; $('editIcon').value = '📦'; $('editBadge').value = 'НОВОЕ'; $('editPlan').value = 'free'; $('editStatus').value = 'approved'; $('editRejectReason').value = ''; toggleRejectReason(); $('editForm').dataset.type = 'new'; $('editForm').dataset.originalId = ''; $('editModal').classList.add('open'); });
+$('searchAdmin').addEventListener('input', e => { filters.search = e.target.value; currentPage = 1; renderListingsTable(); });
+$('filterCategory').addEventListener('change', e => { filters.category = e.target.value; currentPage = 1; renderListingsTable(); });
+$('filterCity').addEventListener('change', e => { filters.city = e.target.value; currentPage = 1; renderListingsTable(); });
+$('filterType').addEventListener('change', e => { filters.type = e.target.value; currentPage = 1; renderListingsTable(); });
+$('filterPlan').addEventListener('change', e => { filters.plan = e.target.value; currentPage = 1; renderListingsTable(); });
+$('filterStatus').addEventListener('change', e => { filters.status = e.target.value; currentPage = 1; renderListingsTable(); });
+$('resetFilters').addEventListener('click', () => { filters = { search: '', category: 'Все категории', city: 'Все города', type: 'all', plan: 'all', status: 'all' }; $('searchAdmin').value = ''; $('filterCategory').value = 'Все категории'; $('filterCity').value = 'Все города'; $('filterType').value = 'all'; $('filterPlan').value = 'all'; $('filterStatus').value = 'all'; currentPage = 1; renderListingsTable(); });
+function renderModerationTable() {
+  let items = getAllListings(); if (modFilterStatus !== 'all') items = items.filter(i => (i.status || 'approved') === modFilterStatus);
+  const tbody = $('moderationTableBody'), plans = loadPlans();
+  if (items.length === 0) { tbody.innerHTML = `<tr><td colspan="7" class="empty-row">Объявлений с таким статусом нет</td></tr>`; return; }
+  tbody.innerHTML = items.map(item => {
+    const planId = item.plan || 'free', plan = plans.find(p => p.id === planId) || { name: 'Бесплатное' };
+    const status = item.status || 'approved';
+    const statusTag = status === 'pending' ? '<span class="tag tag-orange">На проверке</span>' : (status === 'rejected' ? `<span class="tag tag-red">Отклонено${item.rejectReason ? ': ' + item.rejectReason : ''}</span>` : '<span class="tag tag-green">Одобрено</span>');
+    const actions = status === 'pending' ? `<button class="btn btn-sm btn-green" onclick="approveListing(${item.id}, '${item._type}')">✓ Одобрить</button><button class="btn btn-sm btn-danger" onclick="openRejectModal(${item.id}, '${item._type}', '${escapeStr(item.title)}')">✕ Отклонить</button>` : (status === 'rejected' ? `<button class="btn btn-sm btn-green" onclick="approveListing(${item.id}, '${item._type}')">✓ Одобрить</button>` : `<button class="btn btn-sm btn-danger" onclick="openRejectModal(${item.id}, '${item._type}', '${escapeStr(item.title)}')">✕ Отклонить</button>`);
+    return `<tr><td style="color: var(--gray); font-size: 12px;">${item.id}</td><td class="td-title"><span class="icon">${item.icon || '📦'}</span>${item.title}</td><td class="td-price">${formatPrice(item.price)}</td><td>${item.city}</td><td><span class="tag tag-purple">${plan.name}</span></td><td>${statusTag}</td><td><div class="td-actions">${actions}</div></td></tr>`;
+  }).join('');
+}
+function escapeStr(s) { return String(s).replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
+function approveListing(id, type) { updateListingStatus(id, type, 'approved', ''); }
+function openRejectModal(id, type, title) { rejectTarget = { id, type }; $('rejectItemTitle').textContent = `«${title}»`; $('rejectReasonInput').value = ''; $('rejectModal').classList.add('open'); }
+$('rejectCloseBtn').addEventListener('click', () => $('rejectModal').classList.remove('open'));
+$('rejectModal').addEventListener('click', e => { if (e.target === $('rejectModal')) $('rejectModal').classList.remove('open'); });
+$('rejectConfirmBtn').addEventListener('click', () => { if (!rejectTarget) return; const reason = $('rejectReasonInput').value.trim() || 'Не указана'; updateListingStatus(rejectTarget.id, rejectTarget.type, 'rejected', reason); $('rejectModal').classList.remove('open'); rejectTarget = null; });
+function updateListingStatus(id, type, status, reason) { if (type === 'user') { const list = loadUserListings(); const idx = list.findIndex(i => i.id === id); if (idx !== -1) { list[idx] = { ...list[idx], status, rejectReason: reason }; saveUserListings(list); } } else { const idx = BASE_LISTINGS.findIndex(i => i.id === id); if (idx !== -1) { BASE_LISTINGS[idx] = { ...BASE_LISTINGS[idx], status, rejectReason: reason }; } } showToast(status === 'approved' ? 'Одобрено' : 'Отклонено', 'success'); renderModerationTable(); updateModerationBadge(); if (currentSection === 'dashboard') renderDashboard(); }
+$('modFilterStatus').addEventListener('change', e => { modFilterStatus = e.target.value; renderModerationTable(); });
+$('modReset').addEventListener('click', () => { modFilterStatus = 'pending'; $('modFilterStatus').value = 'pending'; renderModerationTable(); });
+function getPricingFiltered() {
+  let items = getAllListings();
+  if (pricingFilters.type === 'user') items = items.filter(i => i._type === 'user');
+  if (pricingFilters.type === 'base') items = items.filter(i => i._type === 'base');
+  if (pricingFilters.category !== 'Все категории') items = items.filter(i => i.category === pricingFilters.category);
+  if (pricingFilters.city !== 'Все города') items = items.filter(i => i.city === pricingFilters.city);
+  if (pricingFilters.search.trim()) { const q = pricingFilters.search.trim().toLowerCase(); items = items.filter(i => i.title.toLowerCase().includes(q) || i.city.toLowerCase().includes(q) || String(i.id).includes(q)); }
+  if (pricingFilters.sort === 'price-asc') items.sort((a, b) => a.price - b.price);
+  if (pricingFilters.sort === 'price-desc') items.sort((a, b) => b.price - a.price);
+  if (pricingFilters.sort === 'title-asc') items.sort((a, b) => a.title.localeCompare(b.title, 'ru'));
+  return items;
+}
+function getPriceStats(items) { if (items.length === 0) return { avg: 0, min: 0, max: 0, sum: 0 }; const prices = items.map(i => Number(i.price) || 0); const sum = prices.reduce((s, p) => s + p, 0); return { avg: Math.round(sum / items.length), min: Math.min(...prices), max: Math.max(...prices), sum }; }
+function renderPricing() {
+  const filtered = getPricingFiltered(), stats = getPriceStats(filtered);
+  $('priceStatAvg').textContent = formatPrice(stats.avg); $('priceStatMin').textContent = formatPrice(stats.min); $('priceStatMax').textContent = formatPrice(stats.max); $('priceStatSum').textContent = formatPrice(stats.sum);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)); if (pricingPage > totalPages) pricingPage = totalPages;
+  const start = (pricingPage - 1) * PAGE_SIZE, pageItems = filtered.slice(start, start + PAGE_SIZE);
+  const tbody = $('pricingTableBody');
+  if (pageItems.length === 0) tbody.innerHTML = `<tr><td colspan="8" class="empty-row">Объявлений не найдено</td></tr>`;
+  else tbody.innerHTML = pageItems.map(item => {
+    const key = `${item.id}_${item._type}`, isSelected = selectedPrices.has(key);
+    return `<tr><td class="check-col"><input type="checkbox" class="price-check" data-key="${key}" ${isSelected ? 'checked' : ''}></td><td style="color: var(--gray); font-size: 12px;">${item.id}</td><td class="td-title"><span class="icon">${item.icon || '📦'}</span>${item.title}</td><td><div class="price-inline"><input type="number" class="price-input" data-key="${key}" data-id="${item.id}" data-type="${item._type}" value="${item.price}" min="0" step="1"><span style="font-size: 12px; color: var(--gray);">₽</span></div></td><td><span class="tag tag-purple">${item.category}</span></td><td>${item.city}</td><td>${item._type === 'user' ? '<span class="tag tag-green">Польз.</span>' : '<span class="tag tag-gray">Базовое</span>'}</td><td><div class="td-actions"><button class="btn btn-sm btn-ghost" onclick="editListing(${item.id}, '${item._type}')">✏️</button></div></td></tr>`;
+  }).join('');
+  tbody.querySelectorAll('.price-check').forEach(cb => cb.addEventListener('change', () => { const key = cb.dataset.key; if (cb.checked) selectedPrices.add(key); else selectedPrices.delete(key); updateSelectedCount(); updateSelectAllCheckbox(); }));
+  tbody.querySelectorAll('.price-input').forEach(inp => { inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } }); inp.addEventListener('blur', () => savePriceInline(inp)); });
+  renderPricingPagination(totalPages); updateSelectedCount(); updateSelectAllCheckbox();
+}
+function savePriceInline(input) {
+  const id = Number(input.dataset.id), type = input.dataset.type, newPrice = Number(input.value);
+  if (isNaN(newPrice) || newPrice < 0) { showToast('Цена должна быть ≥ 0', 'error'); input.value = getCurrentPrice(id, type); return; }
+  const settings = loadSettings(); if (newPrice > settings.maxPrice) { showToast(`Цена больше ${formatPrice(settings.maxPrice)}`, 'error'); input.value = getCurrentPrice(id, type); return; }
+  const currentPrice = getCurrentPrice(id, type); if (currentPrice === newPrice) { input.classList.remove('saved'); return; }
+  if (type === 'user') { const list = loadUserListings(); const idx = list.findIndex(i => i.id === id); if (idx !== -1) { list[idx] = { ...list[idx], price: newPrice }; saveUserListings(list); } }
+  else { const idx = BASE_LISTINGS.findIndex(i => i.id === id); if (idx !== -1) { BASE_LISTINGS[idx] = { ...BASE_LISTINGS[idx], price: newPrice }; } }
+  input.classList.add('saved'); setTimeout(() => input.classList.remove('saved'), 1200);
+  showToast(`Цена: ${formatPrice(currentPrice)} → ${formatPrice(newPrice)}`, 'success');
+  const filtered = getPricingFiltered(), stats = getPriceStats(filtered);
+  $('priceStatAvg').textContent = formatPrice(stats.avg); $('priceStatMin').textContent = formatPrice(stats.min); $('priceStatMax').textContent = formatPrice(stats.max); $('priceStatSum').textContent = formatPrice(stats.sum);
+}
+function getCurrentPrice(id, type) { if (type === 'user') { const item = loadUserListings().find(i => i.id === id); return item ? item.price : 0; } const item = BASE_LISTINGS.find(i => i.id === id); return item ? item.price : 0; }
+function renderPricingPagination(t) { const p = $('pricingPagination'); if (t <= 1) { p.innerHTML = ''; return; } let html = `<button ${pricingPage === 1 ? 'disabled' : ''} onclick="goToPricingPage(${pricingPage - 1})">←</button>`; for (let i = 1; i <= t; i++) html += `<button class="${i === pricingPage ? 'active' : ''}" onclick="goToPricingPage(${i})">${i}</button>`; html += `<button ${pricingPage === t ? 'disabled' : ''} onclick="goToPricingPage(${pricingPage + 1})">→</button>`; p.innerHTML = html; }
+function goToPricingPage(p) { pricingPage = p; renderPricing(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function updateSelectedCount() { const cnt = selectedPrices.size; $('selectedCount').textContent = cnt > 0 ? `Выбрано: ${cnt}` : ''; }
+function updateSelectAllCheckbox() { const cb = $('selectAllPrices'); if (!cb) return; const filtered = getPricingFiltered(), t = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)), start = (pricingPage - 1) * PAGE_SIZE, pageItems = filtered.slice(start, start + PAGE_SIZE); if (pageItems.length === 0) { cb.checked = false; return; } cb.checked = pageItems.every(i => selectedPrices.has(`${i.id}_${i._type}`)); }
+$('selectAllPrices').addEventListener('change', e => { const filtered = getPricingFiltered(), t = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)), start = (pricingPage - 1) * PAGE_SIZE, pageItems = filtered.slice(start, start + PAGE_SIZE); if (e.target.checked) pageItems.forEach(i => selectedPrices.add(`${i.id}_${i._type}`)); else pageItems.forEach(i => selectedPrices.delete(`${i.id}_${i._type}`)); renderPricing(); });
+function snapshotPrices(items) { return items.map(i => ({ id: i.id, type: i._type, price: i.price })); }
+function restoreSnapshot(snapshot) { snapshot.forEach(s => { if (s.type === 'user') { const list = loadUserListings(); const idx = list.findIndex(i => i.id === s.id); if (idx !== -1) { list[idx].price = s.price; saveUserListings(list); } } else { const idx = BASE_LISTINGS.findIndex(i => i.id === s.id); if (idx !== -1) BASE_LISTINGS[idx].price = s.price; } }); }
+$('bulkApply').addEventListener('click', () => {
+  const op = $('bulkOp').value, val = Number($('bulkValue').value), scope = $('bulkScope').value;
+  if (isNaN(val) || val < 0) { showToast('Некорректное значение', 'error'); return; }
+  let targets = []; const allItems = getAllListings();
+  switch (scope) { case 'all': targets = allItems; break; case 'filtered': targets = getPricingFiltered(); break; case 'selected': targets = allItems.filter(i => selectedPrices.has(`${i.id}_${i._type}`)); if (targets.length === 0) { showToast('Ничего не выбрано', 'error'); return; } break; case 'user': targets = allItems.filter(i => i._type === 'user'); break; case 'base': targets = allItems.filter(i => i._type === 'base'); break; }
+  if (targets.length === 0) { showToast('Нет объявлений', 'error'); return; }
+  if (!confirm(`Применить к ${targets.length} объявлениям?`)) return;
+  lastBulkBackup = snapshotPrices(targets); const settings = loadSettings(); let changed = 0, capped = 0;
+  targets.forEach(item => {
+    const oldPrice = item.price || 0; let newPrice = oldPrice;
+    switch (op) { case 'percent-up': newPrice = Math.round(oldPrice * (1 + val / 100)); break; case 'percent-down': newPrice = Math.round(oldPrice * (1 - val / 100)); break; case 'fixed-up': newPrice = oldPrice + val; break; case 'fixed-down': newPrice = Math.max(0, oldPrice - val); break; case 'set': newPrice = val; break; case 'round': if (val > 0) newPrice = Math.round(oldPrice / val) * val; break; }
+    if (newPrice > settings.maxPrice) { newPrice = settings.maxPrice; capped++; } if (newPrice < 0) newPrice = 0;
+    if (newPrice !== oldPrice) { changed++; if (item._type === 'user') { const list = loadUserListings(); const idx = list.findIndex(i => i.id === item.id); if (idx !== -1) { list[idx].price = newPrice; saveUserListings(list); } } else { const idx = BASE_LISTINGS.findIndex(i => i.id === item.id); if (idx !== -1) BASE_LISTINGS[idx].price = newPrice; } }
+  });
+  let msg = `Изменено: ${changed} из ${targets.length}`; if (capped > 0) msg += ` (${capped} ограничены)`;
+  showToast(msg, 'success'); renderPricing(); if (currentSection === 'dashboard') renderDashboard();
+});
+$('bulkReset').addEventListener('click', () => { if (!lastBulkBackup) { showToast('Нет изменений', 'error'); return; } if (!confirm(`Отменить (${lastBulkBackup.length})?`)) return; restoreSnapshot(lastBulkBackup); lastBulkBackup = null; showToast('Отменено', 'success'); renderPricing(); if (currentSection === 'dashboard') renderDashboard(); });
+$('priceSearch').addEventListener('input', e => { pricingFilters.search = e.target.value; pricingPage = 1; renderPricing(); });
+$('priceFilterCategory').addEventListener('change', e => { pricingFilters.category = e.target.value; pricingPage = 1; renderPricing(); });
+$('priceFilterCity').addEventListener('change', e => { pricingFilters.city = e.target.value; pricingPage = 1; renderPricing(); });
+$('priceFilterType').addEventListener('change', e => { pricingFilters.type = e.target.value; pricingPage = 1; renderPricing(); });
+$('priceSort').addEventListener('change', e => { pricingFilters.sort = e.target.value; pricingPage = 1; renderPricing(); });
+$('priceResetFilters').addEventListener('click', () => { pricingFilters = { search: '', category: 'Все категории', city: 'Все города', type: 'all', sort: 'default' }; $('priceSearch').value = ''; $('priceFilterCategory').value = 'Все категории'; $('priceFilterCity').value = 'Все города'; $('priceFilterType').value = 'all'; $('priceSort').value = 'default'; pricingPage = 1; renderPricing(); });
+$('pricingReset').addEventListener('click', () => { selectedPrices.clear(); renderPricing(); showToast('Обновлено', 'success'); });
+function renderPlansGrid() {
+  const plans = loadPlans(), grid = $('plansGrid');
+  if (plans.length === 0) { grid.innerHTML = `<p style="color: var(--gray);">Тарифов нет.</p>`; return; }
+  grid.innerHTML = plans.map(plan => `<div class="plan-card"><div class="plan-card-header"><div class="plan-card-name">${plan.name}</div><div class="plan-card-id">${plan.id}</div></div><div class="plan-card-price ${plan.price === 0 ? 'free' : ''}">${plan.price === 0 ? 'Бесплатно' : formatPrice(plan.price)}</div><div class="plan-card-desc">${plan.desc}</div><div class="plan-card-meta"><div class="row"><span>Бейдж</span><b>${plan.badge || '—'}</b></div><div class="row"><span>Вверх</span><b>${plan.promoted ? 'Да' : 'Нет'}</b></div><div class="row"><span>Срок</span><b>${plan.duration || '—'} дн.</b></div></div><div class="plan-card-actions"><button class="btn btn-sm btn-ghost" onclick="editPlan('${plan.id}')">✏️</button>${plan.id !== 'free' ? `<button class="btn btn-sm btn-danger" onclick="deletePlan('${plan.id}')">🗑</button>` : ''}</div></div>`).join('');
+}
+function editPlan(id) { const plan = loadPlans().find(p => p.id === id); if (!plan) return; $('planModalTitle').textContent = 'Редактировать тариф'; $('planEditId').value = plan.id; $('planId').value = plan.id; $('planId').disabled = plan.id === 'free'; $('planName').value = plan.name; $('planPrice').value = plan.price; $('planDesc').value = plan.desc; $('planBadge').value = plan.badge || ''; $('planPromoted').checked = !!plan.promoted; $('planDuration').value = plan.duration || 14; $('planForm').dataset.mode = 'edit'; $('planForm').dataset.originalId = plan.id; $('planModal').classList.add('open'); }
+function deletePlan(id) { if (id === 'free') { showToast('Нельзя удалить бесплатный', 'error'); return; } if (!confirm('Удалить тариф?')) return; savePlans(loadPlans().filter(p => p.id !== id)); saveUserListings(loadUserListings().map(i => i.plan === id ? { ...i, plan: 'free' } : i)); BASE_LISTINGS.forEach(i => { if (i.plan === id) i.plan = 'free'; }); showToast('Удалён', 'success'); renderPlansGrid(); if (currentSection === 'dashboard') renderDashboard(); }
+$('addPlanBtn').addEventListener('click', () => { $('planModalTitle').textContent = 'Добавить тариф'; $('planEditId').value = ''; $('planId').value = ''; $('planId').disabled = false; $('planName').value = ''; $('planPrice').value = ''; $('planDesc').value = ''; $('planBadge').value = ''; $('planPromoted').checked = false; $('planDuration').value = 14; $('planForm').dataset.mode = 'new'; $('planForm').dataset.originalId = ''; $('planModal').classList.add('open'); });
+$('planCloseBtn').addEventListener('click', () => $('planModal').classList.remove('open'));
+$('planModal').addEventListener('click', e => { if (e.target === $('planModal')) $('planModal').classList.remove('open'); });
+$('planForm').addEventListener('submit', e => {
+  e.preventDefault(); const mode = e.target.dataset.mode, originalId = e.target.dataset.originalId;
+  const planData = { id: $('planId').value.trim(), name: $('planName').value.trim(), price: Number($('planPrice').value), desc: $('planDesc').value.trim(), badge: $('planBadge').value, promoted: $('planPromoted').checked, duration: Number($('planDuration').value) || 14 };
+  if (!/^[a-z0-9_-]+$/.test(planData.id)) { showToast('ID: латиница, цифры, _ и -', 'error'); return; }
+  if (planData.price < 0) { showToast('Цена ≥ 0', 'error'); return; }
+  const plans = loadPlans();
+  if (mode === 'new') { if (plans.some(p => p.id === planData.id)) { showToast('ID существует', 'error'); return; } plans.push(planData); savePlans(plans); showToast('Добавлен', 'success'); }
+  else { const idx = plans.findIndex(p => p.id === originalId); if (idx !== -1) { const newId = planData.id; if (newId !== originalId) { if (plans.some(p => p.id === newId)) { showToast('ID существует', 'error'); return; } saveUserListings(loadUserListings().map(i => i.plan === originalId ? { ...i, plan: newId } : i)); BASE_LISTINGS.forEach(i => { if (i.plan === originalId) i.plan = newId; }); } plans[idx] = { ...plans[idx], ...planData }; savePlans(plans); showToast('Обновлён', 'success'); } }
+  $('planModal').classList.remove('open'); renderPlansGrid(); if (currentSection === 'dashboard') renderDashboard();
+});
+function renderUsersTable() {
+  let users = loadUsers(); const auth = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+  if (auth && auth.phone && !users.find(u => u.phone === auth.phone)) { users.unshift({ phone: auth.phone, loginAt: auth.loginAt || new Date().toISOString(), blocked: false }); saveUsers(users); }
+  if (usersSearch.trim()) { const q = usersSearch.trim().toLowerCase(); users = users.filter(u => u.phone.toLowerCase().includes(q)); }
+  const tbody = $('usersTableBody');
+  if (users.length === 0) { tbody.innerHTML = `<tr><td colspan="5" class="empty-row">Пользователей нет</td></tr>`; return; }
+  tbody.innerHTML = users.map(u => {
+    const count = loadUserListings().filter(i => i.userPhone === u.phone).length;
+    const dateStr = u.loginAt ? new Date(u.loginAt).toLocaleString('ru-RU') : '—';
+    return `<tr><td style="font-weight: 500;">${u.phone}</td><td style="color: var(--gray); font-size: 13px;">${dateStr}</td><td><span class="tag tag-purple">${count}</span></td><td>${u.blocked ? '<span class="tag tag-red">Заблокирован</span>' : '<span class="tag tag-green">Активен</span>'}</td><td><div class="td-actions"><button class="btn btn-sm btn-ghost" onclick="toggleUserBlock('${escapeStr(u.phone)}')">${u.blocked ? '✓ Разблокировать' : '🚫 Заблокировать'}</button><button class="btn btn-sm btn-danger" onclick="deleteUser('${escapeStr(u.phone)}')">🗑</button></div></td></tr>`;
+  }).join('');
+}
+function toggleUserBlock(phone) { const users = loadUsers(); const idx = users.findIndex(u => u.phone === phone); if (idx === -1) return; users[idx].blocked = !users[idx].blocked; saveUsers(users); showToast(users[idx].blocked ? 'Заблокирован' : 'Разблокирован', 'success'); renderUsersTable(); }
+function deleteUser(phone) { if (!confirm('Удалить пользователя?')) return; saveUsers(loadUsers().filter(u => u.phone !== phone)); const auth = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); if (auth && auth.phone === phone) localStorage.removeItem(AUTH_KEY); showToast('Удалён', 'success'); renderUsersTable(); }
+$('searchUser').addEventListener('input', e => { usersSearch = e.target.value; renderUsersTable(); });
+$('resetUsersBtn').addEventListener('click', () => { usersSearch = ''; $('searchUser').value = ''; renderUsersTable(); });
+function loadSettingsUI() {
+  const s = loadSettings();
+  $('setSiteName').value = s.siteName || ''; $('setSlogan').value = s.slogan || ''; $('setDescription').value = s.description || ''; $('setLang').value = s.lang || 'ru';
+  $('setPhone').value = s.phone || ''; $('setEmail').value = s.email || ''; $('setAddress').value = s.address || ''; $('setSellerPhone').value = s.sellerPhone || '';
+  $('setVk').value = s.vk || ''; $('setTg').value = s.tg || ''; $('setWa').value = s.wa || '';
+  $('setMaxListings').value = s.maxListings ?? 50; $('setMaxTitle').value = s.maxTitle ?? 100; $('setPageSize').value = s.pageSize ?? 8; $('setMaxPrice').value = s.maxPrice ?? 100000000;
+  $('setPayLinkStandard').value = s.payLinkStandard || ''; $('setPayLinkPremium').value = s.payLinkPremium || ''; $('setPayMode').value = s.payMode || 'link';
+  setToggle('setAdEnabled', !!s.adEnabled); setToggle('setModeration', !!s.moderation); setToggle('setGuestView', !!s.guestView); setToggle('setRequireAuth', !!s.requireAuth); setToggle('setShowMap', !!s.showMap); setToggle('setShowPlans', !!s.showPlans); setToggle('setBannersEnabled', s.bannersEnabled !== false);
+}
+function setToggle(id, val) { const el = $(id); if (!el) return; if (val) el.classList.add('on'); else el.classList.remove('on'); }
+function getToggle(id) { const el = $(id); if (!el) return false; return el.classList.contains('on'); }
+$('section-settings').addEventListener('click', e => { const toggle = e.target.closest('.toggle'); if (toggle) toggle.classList.toggle('on'); });
+$('saveSettingsBtn').addEventListener('click', () => {
+  const s = { siteName: $('setSiteName').value.trim() || 'Рядом', slogan: $('setSlogan').value.trim(), description: $('setDescription').value.trim(), lang: $('setLang').value, phone: $('setPhone').value.trim(), email: $('setEmail').value.trim(), address: $('setAddress').value.trim(), sellerPhone: $('setSellerPhone').value.trim(), vk: $('setVk').value.trim(), tg: $('setTg').value.trim(), wa: $('setWa').value.trim(), bannersEnabled: getToggle('setBannersEnabled'), maxListings: Number($('setMaxListings').value) || 50, maxTitle: Number($('setMaxTitle').value) || 100, pageSize: Number($('setPageSize').value) || 8, maxPrice: Number($('setMaxPrice').value) || 100000000, moderation: getToggle('setModeration'), guestView: getToggle('setGuestView'), requireAuth: getToggle('setRequireAuth'), showMap: getToggle('setShowMap'), showPlans: getToggle('setShowPlans'), payLinkStandard: $('setPayLinkStandard').value.trim(), payLinkPremium: $('setPayLinkPremium').value.trim(), payMode: $('setPayMode').value };
+  if (s.maxTitle < 10) { showToast('Макс. длина названия ≥ 10', 'error'); return; } if (s.pageSize < 4) { showToast('Пагинация ≥ 4', 'error'); return; } if (s.maxPrice < 0) { showToast('Макс. цена ≥ 0', 'error'); return; }
+  if (saveSettings(s)) { showToast('✓ Настройки сохранены', 'success'); }
+});
+$('reloadSettingsBtn').addEventListener('click', () => { loadSettingsUI(); showToast('Загружены', 'success'); });
+$('debugSettingsBtn').addEventListener('click', () => { const raw = localStorage.getItem(SETTINGS_KEY); const parsed = loadSettings(); alert('localStorage["' + SETTINGS_KEY + '"]:\n' + (raw || '(пусто)') + '\n\nИтог:\n' + JSON.stringify(parsed, null, 2)); });
+$('resetSettingsBtn').addEventListener('click', () => { if (!confirm('Сбросить настройки?')) return; localStorage.removeItem(SETTINGS_KEY); loadSettingsUI(); showToast('Сброшены', 'success'); });
+$('exportBtn').addEventListener('click', () => { const data = { exportedAt: new Date().toISOString(), userListings: loadUserListings(), plans: loadPlans(), settings: loadSettings(), users: loadUsers(), banners: loadBanners() }; const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `ryadom-export-${Date.now()}.json`; a.click(); URL.revokeObjectURL(url); showToast('Экспортировано', 'success'); });
+$('importBtn').addEventListener('click', () => $('importFile').click());
+$('importFile').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.userListings && Array.isArray(data.userListings)) saveUserListings(data.userListings);
+      if (data.plans && Array.isArray(data.plans)) savePlans(data.plans);
+      if (data.settings && typeof data.settings === 'object') saveSettings(data.settings);
+      if (data.users && Array.isArray(data.users)) saveUsers(data.users);
+      if (data.banners && Array.isArray(data.banners)) saveBanners(data.banners);
+      showToast('Импорт выполнен', 'success');
+      renderListingsTable(); renderPlansGrid(); loadSettingsUI(); renderUsersTable(); renderPricing(); renderBannersGrid(); if (currentSection === 'dashboard') renderDashboard();
+    } catch (err) { showToast('Ошибка: ' + err.message, 'error'); }
+  };
+  reader.readAsText(file); e.target.value = '';
+});
+$('clearUserBtn').addEventListener('click', () => { if (!confirm('Удалить ВСЕ пользовательские?')) return; saveUserListings([]); showToast('Удалены', 'success'); renderListingsTable(); renderPricing(); if (currentSection === 'dashboard') renderDashboard(); });
+$('clearAllBtn').addEventListener('click', () => { if (!confirm('ПОЛНЫЙ СБРОС?')) return; [STORAGE_KEY, PLANS_KEY, SETTINGS_KEY, USERS_KEY, AUTH_KEY, BANNERS_KEY].forEach(k => localStorage.removeItem(k)); showToast('Сброшено', 'success'); renderListingsTable(); renderPlansGrid(); loadSettingsUI(); renderUsersTable(); renderPricing(); renderBannersGrid(); if (currentSection === 'dashboard') renderDashboard(); });
+/* ===== БАННЕРЫ ===== */
+let currentBannerImage = null;
+const MAX_IMAGE_SIZE = 500 * 1024;
+const MAX_IMAGE_DIMENSION = 1200;
+function fileToDataURL(file) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = e => resolve(e.target.result); reader.onerror = reject; reader.readAsDataURL(file); }); }
+function resizeImage(dataURL, maxDim) { return new Promise(resolve => { const img = new Image(); img.onload = () => { let { width, height } = img; if (width <= maxDim && height <= maxDim) { resolve(dataURL); return; } if (width > height) { if (width > maxDim) { height = Math.round(height * maxDim / width); width = maxDim; } } else { if (height > maxDim) { width = Math.round(width * maxDim / height); height = maxDim; } } const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height; const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height); resolve(canvas.toDataURL('image/jpeg', 0.85)); }; img.onerror = () => resolve(dataURL); img.src = dataURL; }); }
+$('bannerImageFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; if (!file) return;
+  if (!file.type.startsWith('image/')) { showToast('Не картинка', 'error'); e.target.value = ''; return; }
+  if (file.size > MAX_IMAGE_SIZE * 4) { showToast(`Файл слишком большой (${Math.round(file.size / 1024)} КБ)`, 'error'); e.target.value = ''; return; }
+  try {
+    showToast('Обработка...', '');
+    let dataURL = await fileToDataURL(file);
+    dataURL = await resizeImage(dataURL, MAX_IMAGE_DIMENSION);
+    const base64Size = dataURL.length * 0.75;
+    if (base64Size > MAX_IMAGE_SIZE) { const canvas = document.createElement('canvas'); const img = new Image(); img.onload = () => { let { width, height } = img; const maxDim = 800; if (width > height) { height = Math.round(height * maxDim / width); width = maxDim; } else { width = Math.round(width * maxDim / height); height = maxDim; } canvas.width = width; canvas.height = height; const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height); currentBannerImage = canvas.toDataURL('image/jpeg', 0.7); $('bannerImagePreview').src = currentBannerImage; $('bannerImagePreviewWrap').style.display = 'block'; showToast('Сжата до 800px', 'success'); }; img.src = dataURL; }
+    else { currentBannerImage = dataURL; $('bannerImagePreview').src = dataURL; $('bannerImagePreviewWrap').style.display = 'block'; showToast('Загружена', 'success'); }
+  } catch (err) { showToast('Ошибка: ' + err.message, 'error'); }
+});
+$('bannerImageRemove').addEventListener('click', () => { currentBannerImage = null; $('bannerImagePreviewWrap').style.display = 'none'; $('bannerImageFile').value = ''; showToast('Удалена', 'success'); });
+document.querySelectorAll('input[name="bannerBgType"]').forEach(radio => radio.addEventListener('change', () => { const isImage = radio.value === 'image'; $('bannerImageBlock').style.display = isImage ? 'block' : 'none'; }));
+$('bannerOverlayOpacity').addEventListener('input', e => { $('bannerOverlayValue').textContent = e.target.value + '%'; });
+function renderBannersGrid() {
+  const banners = loadBanners(), grid = $('bannersGrid');
+  if (banners.length === 0) { grid.innerHTML = `<p style="color: var(--gray); grid-column: 1/-1;">Баннеров нет.</p>`; renderBannerPreview(); return; }
+  grid.innerHTML = banners.map((b, idx) => {
+    let previewStyle, previewClass = 'banner-preview-mini';
+    if (b.bgType === 'image' && b.image) { previewStyle = `background-image: url('${b.image}'); background-size: cover; background-position: center;`; previewClass += ' image-mode'; }
+    else { previewStyle = `background: linear-gradient(120deg, ${b.gradientFrom} 0%, ${b.gradientVia} 55%, ${b.gradientTo} 100%);`; }
+    return `<div class="banner-card ${b.enabled ? '' : 'disabled'}"><div class="banner-card-header"><div class="banner-card-title">${b.title || 'Без названия'}</div><div class="banner-card-actions"><button class="btn btn-sm btn-ghost" onclick="moveBanner(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>↑</button><button class="btn btn-sm btn-ghost" onclick="moveBanner(${idx}, 1)" ${idx === banners.length - 1 ? 'disabled' : ''}>↓</button><button class="btn btn-sm btn-ghost" onclick="editBanner('${b.id}')">✏️</button><button class="btn btn-sm btn-danger" onclick="deleteBanner('${b.id}')">🗑</button></div></div><div class="${previewClass}" style="${previewStyle}"><span class="tag">${b.tag || 'Реклама'}</span><div class="title">${b.title || 'Заголовок'}</div><div class="text">${b.text || 'Текст'}</div></div><div class="banner-card-meta"><div class="row"><span>Фон</span><b>${b.bgType === 'image' ? '🖼 Картинка' : '🎨 Градиент'}</b></div><div class="row"><span>Статус</span><b>${b.enabled ? '✅ Включён' : '❌ Отключён'}</b></div><div class="row"><span>Кнопка</span><b>${b.btnText || '—'}</b></div><div class="row"><span>Действие</span><b>${getActionLabel(b.btnAction)}</b></div></div></div>`;
+  }).join('');
+  renderBannerPreview();
+}
+function getActionLabel(a) { const l = { 'openPostModal': 'Открыть подачу', 'openAuth': 'Открыть авторизацию', 'link': 'Ссылка', 'none': 'Ничего' }; return l[a] || a || '—'; }
+function renderBannerPreview() {
+  const banners = loadBanners(), preview = $('bannerPreview');
+  if (banners.length === 0) { preview.innerHTML = `<p style="color: var(--gray);">Нет баннеров</p>`; return; }
+  const active = banners.find(b => b.enabled) || banners[0];
+  let bgStyle, previewClass = 'banner-preview-big';
+  if (active.bgType === 'image' && active.image) { bgStyle = `background-image: url('${active.image}'); background-size: cover; background-position: center;`; previewClass += ' image-mode'; if (active.overlayOpacity) { bgStyle += ` box-shadow: inset 0 0 0 9999px rgba(0,0,0,${active.overlayOpacity / 100});`; } }
+  else { bgStyle = `background: linear-gradient(120deg, ${active.gradientFrom} 0%, ${active.gradientVia} 55%, ${active.gradientTo} 100%);`; }
+  preview.innerHTML = `<div class="${previewClass}" style="${bgStyle}"><div class="content"><span class="tag">${active.tag || 'Реклама'}</span><div class="title">${active.title || 'Заголовок'}</div><div class="text">${active.text || 'Текст'}</div></div><div class="btn-preview" style="background:${active.btnColor}; color:${active.btnTextColor};">${active.btnText || 'Кнопка'}</div></div><p style="font-size: 13px; color: var(--gray); margin-top: 12px;">${banners.length > 1 ? `Показан первый из ${banners.filter(b => b.enabled).length} активных` : 'Показан единственный баннер'}</p>`;
+}
+function editBanner(id) {
+  const banner = loadBanners().find(b => b.id === id); if (!banner) return;
+  $('bannerModalTitle').textContent = 'Редактировать баннер'; $('bannerEditId').value = banner.id; $('bannerTag').value = banner.tag || ''; $('bannerTitle').value = banner.title || ''; $('bannerText').value = banner.text || ''; $('bannerBtnText').value = banner.btnText || ''; $('bannerBtnLink').value = banner.btnLink || ''; $('bannerBtnAction').value = banner.btnAction || 'link'; $('bannerGradientFrom').value = banner.gradientFrom || '#7c3aed'; $('bannerGradientVia').value = banner.gradientVia || '#9d6bf0'; $('bannerGradientTo').value = banner.gradientTo || '#facc15'; $('bannerBtnColor').value = banner.btnColor || '#ffffff'; $('bannerBtnTextColor').value = banner.btnTextColor || '#5b21b6'; $('bannerClosable').checked = banner.closable !== false; $('bannerEnabled').checked = banner.enabled !== false;
+  const bgType = banner.bgType || 'gradient'; document.querySelector(`input[name="bannerBgType"][value="${bgType}"]`).checked = true; $('bannerImageBlock').style.display = bgType === 'image' ? 'block' : 'none';
+  currentBannerImage = banner.image || null; if (currentBannerImage) { $('bannerImagePreview').src = currentBannerImage; $('bannerImagePreviewWrap').style.display = 'block'; } else { $('bannerImagePreviewWrap').style.display = 'none'; } $('bannerImageFile').value = '';
+  $('bannerOverlayOpacity').value = banner.overlayOpacity ?? 40; $('bannerOverlayValue').textContent = (banner.overlayOpacity ?? 40) + '%'; $('bannerOverlayColor').value = banner.overlayColor || '#000000';
+  $('bannerForm').dataset.mode = 'edit'; $('bannerForm').dataset.originalId = banner.id; $('bannerModal').classList.add('open');
+}
+function deleteBanner(id) { if (!confirm('Удалить баннер?')) return; saveBanners(loadBanners().filter(b => b.id !== id)); showToast('Удалён', 'success'); renderBannersGrid(); }
+function moveBanner(index, direction) { const banners = loadBanners(), newIndex = index + direction; if (newIndex < 0 || newIndex >= banners.length) return; [banners[index], banners[newIndex]] = [banners[newIndex], banners[index]]; saveBanners(banners); renderBannersGrid(); }
+$('addBannerBtn').addEventListener('click', () => {
+  $('bannerModalTitle').textContent = 'Добавить баннер'; $('bannerEditId').value = ''; $('bannerTag').value = 'Реклама'; $('bannerTitle').value = ''; $('bannerText').value = ''; $('bannerBtnText').value = 'Разместить'; $('bannerBtnLink').value = '#'; $('bannerBtnAction').value = 'link'; $('bannerGradientFrom').value = '#7c3aed'; $('bannerGradientVia').value = '#9d6bf0'; $('bannerGradientTo').value = '#facc15'; $('bannerBtnColor').value = '#ffffff'; $('bannerBtnTextColor').value = '#5b21b6'; $('bannerClosable').checked = true; $('bannerEnabled').checked = true;
+  document.querySelector('input[name="bannerBgType"][value="gradient"]').checked = true; $('bannerImageBlock').style.display = 'none'; currentBannerImage = null; $('bannerImagePreviewWrap').style.display = 'none'; $('bannerImageFile').value = ''; $('bannerOverlayOpacity').value = 40; $('bannerOverlayValue').textContent = '40%'; $('bannerOverlayColor').value = '#000000';
+  $('bannerForm').dataset.mode = 'new'; $('bannerForm').dataset.originalId = ''; $('bannerModal').classList.add('open');
+});
+$('bannerCloseBtn').addEventListener('click', () => $('bannerModal').classList.remove('open'));
+$('bannerModal').addEventListener('click', e => { if (e.target === $('bannerModal')) $('bannerModal').classList.remove('open'); });
+$('bannerForm').addEventListener('submit', e => {
+  e.preventDefault(); const mode = e.target.dataset.mode, originalId = e.target.dataset.originalId;
+  const bgType = document.querySelector('input[name="bannerBgType"]:checked').value, overlayOpacity = Number($('bannerOverlayOpacity').value) || 40, overlayColor = $('bannerOverlayColor').value || '#000000';
+  if (bgType === 'image' && !currentBannerImage) { showToast('Загрузите картинку', 'error'); return; }
+  const data = { id: mode === 'new' ? 'banner-' + Date.now() : originalId, enabled: $('bannerEnabled').checked, tag: $('bannerTag').value.trim(), title: $('bannerTitle').value.trim(), text: $('bannerText').value.trim(), btnText: $('bannerBtnText').value.trim(), btnLink: $('bannerBtnLink').value.trim(), btnAction: $('bannerBtnAction').value, gradientFrom: $('bannerGradientFrom').value, gradientVia: $('bannerGradientVia').value, gradientTo: $('bannerGradientTo').value, btnColor: $('bannerBtnColor').value, btnTextColor: $('bannerBtnTextColor').value, closable: $('bannerClosable').checked, bgType, image: bgType === 'image' ? currentBannerImage : null, overlayOpacity, overlayColor };
+  if (!data.title) { showToast('Введите заголовок', 'error'); return; }
+  const banners = loadBanners();
+  if (mode === 'new') { banners.push(data); if (!saveBanners(banners)) return; showToast('Добавлен', 'success'); }
+  else { const idx = banners.findIndex(b => b.id === originalId); if (idx !== -1) { banners[idx] = { ...banners[idx], ...data }; if (!saveBanners(banners)) return; showToast('Обновлён', 'success'); } }
+  $('bannerModal').classList.remove('open'); renderBannersGrid();
+});
+$('setBannersEnabled').addEventListener('click', () => { const el = $('setBannersEnabled'); el.classList.toggle('on'); const settings = loadSettings(); settings.bannersEnabled = el.classList.contains('on'); saveSettings(settings); showToast(settings.bannersEnabled ? 'Включены' : 'Отключены', 'success'); });
+function fillSelects() {
+  const catOptions = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+  $('filterCategory').innerHTML = `<option value="Все категории">Все категории</option>` + catOptions;
+  $('priceFilterCategory').innerHTML = `<option value="Все категории">Все категории</option>` + catOptions;
+  $('editCategory').innerHTML = catOptions;
+  const cityOptions = CITIES.map(c => `<option value="${c}">${c}</option>`).join('');
+  $('filterCity').innerHTML = `<option value="Все города">Все города</option>` + cityOptions;
+  $('priceFilterCity').innerHTML = `<option value="Все города">Все города</option>` + cityOptions;
+  $('editCity').innerHTML = cityOptions;
+  const plans = loadPlans(), planOptions = plans.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  $('editPlan').innerHTML = planOptions;
+}
+function showToast(message, type = '') { const toast = $('toast'); toast.textContent = message; toast.className = 'toast show ' + type; clearTimeout(window._toastTimer); window._toastTimer = setTimeout(() => toast.classList.remove('show'), 3500); }
+document.addEventListener('DOMContentLoaded', () => { fillSelects(); renderDashboard(); updateModerationBadge(); loadSettingsUI(); renderBannersGrid(); });
+</script>
+</body>
+</html>
